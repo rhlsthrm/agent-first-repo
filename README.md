@@ -12,7 +12,7 @@ missing feedback loop in the repo. This skill encodes that into three concrete m
 
 | Mode | Trigger | Output |
 |------|---------|--------|
-| **Init** | "set up this repo for agents", "new project" | Docs skeleton, `AGENTS.md` as a ~100-line map (plus a `CLAUDE.md` that imports it, when one is needed), `ARCHITECTURE.md` with dependency rules, mechanical enforcement, exec-plan template |
+| **Init** | "set up this repo for agents", "new project" | Docs skeleton, `AGENTS.md` as a ~100-line map, `ARCHITECTURE.md` with dependency rules, mechanical enforcement, exec-plan template |
 | **Audit** | "how agent-ready is this repo?" | 17-point scorecard across context, enforcement, workflow, and doc health, plus the three highest-leverage fixes |
 | **Hygiene** | "sweep", "quality check" | Recurring pattern/doc-drift sweep and per-module quality grades |
 

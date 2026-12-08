@@ -27,14 +27,13 @@ Before generating anything, understand:
 - What language/framework? (determines linter and test tooling)
 - Monorepo or single package?
 - What's the domain? (determines architecture layers)
-- Does an AGENTS.md or CLAUDE.md already exist?
+- Does an AGENTS.md already exist?
 - Is there existing CI?
 
 ### Step 2 — Create the docs skeleton
 
 ```
 AGENTS.md              # ~100 lines max. The map. Points to deeper docs.
-CLAUDE.md              # Optional. `@AGENTS.md` plus Claude-only notes (see Step 3).
 ARCHITECTURE.md        # Domain map, package layering, dependency directions
 docs/
   design-docs/
@@ -68,9 +67,7 @@ The entry-point file should be ~100 lines. It contains:
 
 Anti-pattern: Don't put the full architecture, all conventions, every API pattern, and the test strategy in this file. That's the encyclopedia approach — it rots and overwhelms.
 
-Name it `AGENTS.md`. It is an open format, now stewarded by the Linux Foundation's Agentic AI Foundation, and read by Codex, Cursor, Copilot, Gemini CLI, Amp, Devin, VS Code and others. Current Claude Code reads `AGENTS.md` too, but only when no `CLAUDE.md` exists in the working directory or its parents. If a `CLAUDE.md` is needed, for Claude-specific instructions or for older clients, make its first line `@AGENTS.md` and put the Claude-only notes below the import. Never keep two diverging copies.
-
-Prefer the `@AGENTS.md` import over `ln -s AGENTS.md CLAUDE.md`. Agents' edit tools may refuse to write through the symlink, and a clone on Windows (or with `core.symlinks=false`) turns it into a one-line text file.
+Name it `AGENTS.md`. It is an open format, now stewarded by the Linux Foundation's Agentic AI Foundation, and read by Codex, Cursor, Copilot, Gemini CLI, Amp, Devin, VS Code and others. Claude Code reads it natively too. It is the single entry-point file: never keep a second, per-tool copy.
 
 ### Step 4 — Write ARCHITECTURE.md
 
@@ -160,7 +157,7 @@ When auditing an existing repo for agent-readiness, check each item and report:
 ### Checklist
 
 **Context & Navigation**
-- [ ] Entry-point file exists (AGENTS.md; any CLAUDE.md imports it rather than duplicating it) and is under 200 lines
+- [ ] Entry-point file exists (AGENTS.md) and is under 200 lines
 - [ ] ARCHITECTURE.md exists with domain map and dependency rules
 - [ ] Docs directory exists with indexed design decisions
 - [ ] Key decisions are in-repo (not only in Slack/Notion/Google Docs)
