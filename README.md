@@ -12,8 +12,8 @@ missing feedback loop in the repo. This skill encodes that into three concrete m
 
 | Mode | Trigger | Output |
 |------|---------|--------|
-| **Init** | "set up this repo for agents", "new project" | Docs skeleton, `AGENTS.md` as a ~100-line map (with `CLAUDE.md` importing it), `ARCHITECTURE.md` with dependency rules, mechanical enforcement, exec-plan template |
-| **Audit** | "how agent-ready is this repo?" | 16-point scorecard across context, enforcement, workflow, and doc health, plus the three highest-leverage fixes |
+| **Init** | "set up this repo for agents", "new project" | Docs skeleton, `AGENTS.md` as a ~100-line map (plus a `CLAUDE.md` that imports it, when one is needed), `ARCHITECTURE.md` with dependency rules, mechanical enforcement, exec-plan template |
+| **Audit** | "how agent-ready is this repo?" | 17-point scorecard across context, enforcement, workflow, and doc health, plus the three highest-leverage fixes |
 | **Hygiene** | "sweep", "quality check" | Recurring pattern/doc-drift sweep and per-module quality grades |
 
 The opinionated parts worth stealing even if you don't install it:
@@ -45,13 +45,19 @@ git clone https://github.com/rhlsthrm/agent-first-repo.git ~/.claude/skills/agen
 git clone https://github.com/rhlsthrm/agent-first-repo.git .claude/skills/agent-first-repo
 ```
 
+**Codex, VS Code / Copilot and other [Agent Skills](https://agentskills.io) clients** (repo-scoped):
+
+```sh
+git clone https://github.com/rhlsthrm/agent-first-repo.git .agents/skills/agent-first-repo
+```
+
 **Oh My Pi / OMP:**
 
 ```sh
 git clone https://github.com/rhlsthrm/agent-first-repo.git ~/.omp/agent/skills/agent-first-repo
 ```
 
-**Any other harness:** the file is plain Markdown with YAML frontmatter (`name`, `description`).
+**Any other harness:** the file follows the open Agent Skills format: plain Markdown with YAML frontmatter (`name`, `description`).
 Drop `SKILL.md` wherever your agent loads instructions from, or paste it into a prompt.
 
 Then ask your agent: *"audit this repo for agent-readiness"* or *"set this repo up agent-first"*.
