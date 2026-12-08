@@ -1,6 +1,7 @@
 ---
 name: agent-first-repo
-description: Initialize or audit a repository for agent-first development. Sets up structured docs, ARCHITECTURE.md, AGENTS.md as a map, mechanical enforcement via linters/tests/hooks, and observability wiring. Use when starting a new project, onboarding agents to an existing repo, or auditing agent-readiness.
+description: Initialize or audit a repository for agent-first development. Use when starting a new project, onboarding coding agents to an existing repo, asking "how agent-ready is this repo?", or running a recurring doc/quality sweep. Sets up AGENTS.md as a ~100-line map, ARCHITECTURE.md with dependency rules, mechanical enforcement via linters, structural tests and hooks, and agent observability.
+license: MIT
 ---
 
 This skill guides setting up (or auditing) a repository so that coding agents can work effectively. Based on OpenAI's "Harness Engineering" principles: humans steer, agents execute, and the environment determines agent effectiveness.
@@ -14,7 +15,9 @@ Agent effectiveness is determined by the environment, not the prompt. When an ag
 Three laws:
 1. **If the agent can't see it, it doesn't exist.** Knowledge in Slack, Notion, or people's heads is invisible.
 2. **Enforce invariants, not implementations.** Tell agents the boundaries; let them solve within them.
-3. **Context is scarce.** A giant instruction file crowds out the task. Use progressive disclosure: the entry-point file holds facts that apply every session, while procedures become skills (`.claude/skills/<name>/SKILL.md`) and area-specific rules become path-scoped files (`.claude/rules/*.md` with `paths:` frontmatter). Both load only when relevant.
+3. **Context is scarce.** A giant instruction file crowds out the task. Use progressive disclosure: the entry-point file holds facts that apply every session, while procedures become skills and area-specific rules become path-scoped files. Both load only when relevant.
+   - **Skills** follow the open [Agent Skills](https://agentskills.io) format: `<name>/SKILL.md` with `name`/`description` frontmatter. Only the description sits in context until the skill is used, so put the trigger ("Use when…") first. Keep the body under ~500 lines and move detail into sibling reference files. Claude Code reads `.claude/skills/`; Codex and VS Code also read `.agents/skills/`.
+   - **Path-scoped rules** (Claude Code): `.claude/rules/*.md` with a `paths:` glob list in frontmatter. A rule loads when the agent reads or edits a matching file. Rules without `paths:` load every session, so they cost the same as the entry-point file.
 
 ## Mode: Init (new repo or first-time setup)
 
@@ -31,7 +34,7 @@ Before generating anything, understand:
 
 ```
 AGENTS.md              # ~100 lines max. The map. Points to deeper docs.
-CLAUDE.md              # One line: `@AGENTS.md`. Claude Code reads this name, not AGENTS.md.
+CLAUDE.md              # Optional. `@AGENTS.md` plus Claude-only notes (see Step 3).
 ARCHITECTURE.md        # Domain map, package layering, dependency directions
 docs/
   design-docs/
@@ -65,7 +68,9 @@ The entry-point file should be ~100 lines. It contains:
 
 Anti-pattern: Don't put the full architecture, all conventions, every API pattern, and the test strategy in this file. That's the encyclopedia approach — it rots and overwhelms.
 
-Name it `AGENTS.md`. It is an open format read by Codex, Cursor, Copilot, Gemini CLI, Zed, Aider and others, and is used by 60k+ public repos. Claude Code is the exception: it reads `CLAUDE.md`, so add a `CLAUDE.md` whose first line is `@AGENTS.md` (or `ln -s AGENTS.md CLAUDE.md`) and put any Claude-specific instructions below the import. One source of truth, no duplication.
+Name it `AGENTS.md`. It is an open format, now stewarded by the Linux Foundation's Agentic AI Foundation, and read by Codex, Cursor, Copilot, Gemini CLI, Amp, Devin, VS Code and others. Current Claude Code reads `AGENTS.md` too, but only when no `CLAUDE.md` exists in the working directory or its parents. If a `CLAUDE.md` is needed, for Claude-specific instructions or for older clients, make its first line `@AGENTS.md` and put the Claude-only notes below the import. Never keep two diverging copies.
+
+Prefer the `@AGENTS.md` import over `ln -s AGENTS.md CLAUDE.md`. Agents' edit tools may refuse to write through the symlink, and a clone on Windows (or with `core.symlinks=false`) turns it into a one-line text file.
 
 ### Step 4 — Write ARCHITECTURE.md
 
@@ -85,11 +90,13 @@ Documentation alone doesn't prevent drift. For each constraint that matters, pic
 |-------|-----------|-------------|
 | 1. Docs only | ARCHITECTURE.md, CONVENTIONS.md | Soft preferences, style guidance |
 | 2. Lint rule | Custom ESLint/Biome/clippy rule | Naming, imports, file structure |
-| 3. Pre-action hook | `PreToolUse` hook that exits non-zero | Protected paths, forbidden commands — blocks before the edit lands |
+| 3. Pre-action hook | `PreToolUse` hook that blocks the call (exit code 2, or JSON `permissionDecision: "deny"`) | Protected paths, forbidden commands — blocks before the edit lands |
 | 4. Structural test | Unit test that asserts architecture | Dependency directions, layer boundaries |
 | 5. CI gate | Fails the build | Security invariants, critical correctness |
 
-Levels 1 and 2 are context: the agent can read them and still decide otherwise. A hook is not — it runs deterministically and can refuse the action outright, which is what you want for anything an instruction file merely asks nicely about. It also returns its stderr to the agent, so the same remediation rule below applies.
+Levels 1 and 2 are context: the agent can read them and still decide otherwise. A hook is not. It runs deterministically and can refuse the action outright, which is what you want for anything an instruction file merely asks nicely about. In Claude Code a hook's deny holds even in permissive modes such as bypass mode.
+
+Get the blocking signal right. In Claude Code only **exit code 2** blocks a `PreToolUse` call. Exit 1 or any other non-zero code is a non-blocking error, so the action goes ahead. The JSON alternative is to exit 0 and print `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "..."}}`. Use one mechanism per hook, not both. Either way the stderr or reason goes back to the agent, so the remediation rule below applies to hooks too.
 
 For custom lint rules: **always include remediation instructions in the error message.** When a lint fails, the error message becomes agent context. "Error: service layer must not import from UI layer. Move this logic to src/services/ or create a shared type in src/types/." is 10x more useful than "Import violation."
 
@@ -104,7 +111,7 @@ Minimum enforcement for any project:
 Wire up what's relevant to the project type. Whatever the type, record the launch recipe rather than leaving it to inference: `/run-skill-generator` gets the app running from a clean environment and commits what worked to `.claude/skills/run-<name>/`, so `/run`, `/verify` and every other agent in the repo follow it instead of rediscovering the build.
 
 **For web/frontend projects:**
-- Make the app bootable per git worktree (isolated instances)
+- Make the app bootable per git worktree (isolated instances). Agents increasingly run in parallel worktrees (e.g. `claude --worktree <name>`), so avoid hard-coded ports and shared local state. In Claude Code, list the gitignored files a fresh worktree needs (such as `.env`) in `.worktreeinclude`
 - Wire screenshot/DOM snapshot capability for agent validation
 - Add visual regression tests agents can run
 
@@ -153,7 +160,7 @@ When auditing an existing repo for agent-readiness, check each item and report:
 ### Checklist
 
 **Context & Navigation**
-- [ ] Entry-point file exists (AGENTS.md, with CLAUDE.md importing it) and is under 200 lines
+- [ ] Entry-point file exists (AGENTS.md; any CLAUDE.md imports it rather than duplicating it) and is under 200 lines
 - [ ] ARCHITECTURE.md exists with domain map and dependency rules
 - [ ] Docs directory exists with indexed design decisions
 - [ ] Key decisions are in-repo (not only in Slack/Notion/Google Docs)
@@ -163,6 +170,7 @@ When auditing an existing repo for agent-readiness, check each item and report:
 - [ ] File size limits enforced
 - [ ] Naming conventions enforced
 - [ ] Custom lint error messages include remediation instructions
+- [ ] Protected paths and destructive commands are blocked by a pre-action hook, not only described in docs
 - [ ] CI runs all enforcement on every PR
 
 **Agent Workflow**
@@ -182,10 +190,10 @@ Present results as a scorecard:
 ```
 Agent-Readiness Audit: [repo-name]
 Context & Navigation:     [X/4]
-Mechanical Enforcement:   [X/5]
+Mechanical Enforcement:   [X/6]
 Agent Workflow:            [X/4]
 Documentation Health:      [X/3]
-Overall:                   [X/16]
+Overall:                   [X/17]
 
 Top 3 improvements (highest leverage):
 1. ...
